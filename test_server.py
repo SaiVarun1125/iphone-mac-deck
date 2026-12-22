@@ -178,6 +178,9 @@ try:
     rows = json.dumps([["My  chat", u], ["My chat", u], ["Art", u + "?artifact=1"], ["Bad", "javascript:alert(1)"], ["", u]])
     assert parse_links(rows + "\n\nmissing value", SITES["Claude Chats"][2]) == [("My chat", u)], "only real chat links, once each"
     assert parse_links('[["Inbox","inbox"],["Work","label/Work"]]', SITES["Gmail Labels"][2]) == [("Work", "label/Work")]
+    hint = server.permission_hint
+    assert "Automation" in hint("Not authorized to send Apple events (-1743)") and "asks for permission" in hint("timed out after 10 seconds")
+    assert hint("Unable to find application named 'X'") == "", "only a missing app is reported as not installed"
     print("all checks passed")
 finally:
     proc.terminate()

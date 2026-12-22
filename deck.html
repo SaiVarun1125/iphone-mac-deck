@@ -1088,7 +1088,7 @@
         if (!state.macOnline) { showToast('Mac unreachable \u2014 cannot open ' + name); return; }
         showToast('Opening ' + name + '...');
         api('open', { app: name }).then(function (r) {
-          if (!r.ok) showToast(name + ' is not installed on the Mac');
+          if (!r.ok) showToast(r.data.error || 'Could not open ' + name);
         }).catch(function () {
           showToast('Mac unreachable \u2014 cannot open ' + name);
         });

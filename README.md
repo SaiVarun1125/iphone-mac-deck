@@ -35,7 +35,7 @@ Right-hand rail: Desktop, Vol +, Vol -, DND, Lock (Lock needs a second tap withi
 | `.token` | The secret in your deck's address. Created on first run. |
 
 ## What you need
-- A Mac with Apple's command line tools (setup opens their installer if they are missing).
+- A Mac on macOS 13 or later, with Apple's command line tools (setup opens their installer if they are missing).
 - An iPhone on the same Wi-Fi. It needs no app: the deck is a web page you add to the Home Screen.
 - Google Chrome on the Mac for the web tiles (Gmail, Gemini, YouTube Music and your own links).
 - Best on a stand, plugged into a charger.
@@ -43,11 +43,14 @@ Right-hand rail: Desktop, Vol +, Vol -, DND, Lock (Lock needs a second tap withi
 ## 1. Set up the Mac
 Open **Terminal** and run:
 ```bash
+cd ~
 git clone https://github.com/SaiVarun1125/iphone-mac-deck.git
 cd iphone-mac-deck
 ./setup.sh
 ```
-Setup asks what you want on the deck. Press **Enter** to accept a suggestion. For example:
+Keep the folder in your home folder: macOS blocks background programs from Desktop, Documents and Downloads, so setup stops there.
+
+Setup asks what you want on the deck. Press **Enter** to accept a suggestion. For example (the icon and colour lists are left out here):
 ```
 Email
   1  Mail
@@ -66,7 +69,7 @@ Email
 | Your own apps, websites or pages of links, with a name, icon and colour | Type `+` |
 | Sending WhatsApp messages from the phone (off unless you say yes) | If you picked WhatsApp |
 | The battery level that triggers the alert | Always |
-| Right-hand buttons, folders, column names, tile names, icons and colours, WhatsApp emoji | Say yes to "the extras" |
+| Right-hand buttons, folders, column names, tile names, icons and colours, WhatsApp emoji (if sending is on) | Say yes to "the extras" |
 
 You see a summary before anything is saved. Setup then starts the deck, now and at every login, and prints its address.
 If macOS asks "accept incoming network connections?", click **Allow**.
@@ -78,7 +81,7 @@ Change your mind later with `python3 configure.py`; the phone updates by itself.
    iPhone. If both devices use the same Apple Account, you can often paste straight into Safari on the phone.
    The address looks like `http://192.168.1.20:8765/<your secret>/`. It is the deck's password, so don't share it.
 2. **Open it in Safari** (not another browser). The deck appears, still with Safari's bars.
-3. Tap **Share** -> **Add to Home Screen** -> **Add**. If the option isn't there, scroll down the list.
+3. Tap **Share** -> **Add to Home Screen** -> **Add**. If the option isn't there, scroll down the list. On newer iOS, **Share** may be inside Safari's **...** button.
 4. **Open Mac Deck from the new icon.** Now it fills the screen.
 5. Turn **Portrait Orientation Lock** off in Control Center and turn the phone sideways.
 6. Settings -> Display & Brightness -> **Auto-Lock** -> **Never**, so the deck stays on.
@@ -87,7 +90,7 @@ Change your mind later with `python3 configure.py`; the phone updates by itself.
 **Check that it works**
 - The pill at the top says **Mac** with a green dot.
 - Tap **Finder**: a Finder window opens on the Mac and the deck shows its buttons.
-- The first taps make macOS ask for permission. Section 4 says what to allow.
+- The first taps make macOS ask for permission, in a window **on the Mac**. Allow it, then tap the tile again. Section 4 lists what to allow.
 
 **If the address stops working**, your router gave the Mac a new one. Use the second address setup printed
 (`http://<your Mac's name>.local:8765/...`), or reserve the Mac's address in your router, then add the icon again.
@@ -145,9 +148,9 @@ On macOS 27 the Accessibility page is called **Device Control and Data Access**.
 
 | Permission | Needed for |
 |---|---|
-| **Accessibility** | Any button that presses keys: everything in WhatsApp; Terminal Stop and Clear; every Safari button; every Activity Monitor button |
-| **Automation** | Terminal windows (New window, Claude Code, project folders); Mail and Outlook folder buttons; System Events (all key presses); Chrome (YT Music controls) |
-| **Automation → Chrome** | The Bookmarks and Open tabs lists (and YT Music controls). No Full Disk Access needed |
+| **Accessibility** | Any button that presses keys: everything in WhatsApp; Terminal Stop and Clear; every Safari button; every Activity Monitor button; YT Music Previous, Play/Pause and Next; the volume bar |
+| **Automation** | Terminal windows (New window, Claude Code, project folders); Mail and Outlook folder buttons; Finder folders and the **Desktop** button; everything that opens in Chrome (next row) |
+| **Automation → Chrome** | Gmail, Gemini, YouTube Music, your own websites and links, Claude's New chat and Projects, the Bookmarks and Open tabs lists. No Full Disk Access needed |
 | **Firewall prompt** | "Accept incoming connections" the first time the server starts: Allow |
 
 **Chrome setting for the song name, seek bar, Claude and Gemini chats and Gmail labels:** Chrome -> View -> Developer -> **Allow JavaScript from Apple Events**.
@@ -164,25 +167,25 @@ Previous, Play/Pause and Next don't need it: they press the Mac's media keys (Ac
 | ![Song bar, search and playback buttons](docs/music.jpg) | ![Message box, Send button and emoji](docs/whatsapp.jpg) |
 
 Tap a tile: the app opens and the deck shows these buttons (4 per row, scrolls if there are more). **Back** returns
-to the launcher, and it returns by itself after 30 seconds without a tap.
+to the launcher, and it returns by itself after 30 seconds without a tap (not while a song is playing or a message is half typed).
 
 | Tile | Buttons | Needs |
 |---|---|---|
 | Antigravity | Your folders (section 6), opened in Antigravity IDE | nothing |
-| Terminal | New window, Claude Code, Stop (Ctrl+C), Clear, your folders | Automation (windows), Accessibility (Stop, Clear) |
-| Claude | New chat, Projects, **Recent chats ›**, your folders (open in Finder) + your pinned links | nothing |
+| Terminal | New window, Claude Code (needs the `claude` command installed), Stop (Ctrl+C), Clear, your folders | Automation (windows), Accessibility (Stop, Clear) |
+| Claude | New chat, Projects, **Recent chats ›**, your folders (open in Finder) + your pinned links | Automation (Chrome, Finder); Recent chats: Chrome setting above |
 | Chrome | New tab, New window, Private window, **Bookmarks ›** (bookmarks bar + one folder level), **Open tabs ›** (tap one to jump to it) + your pinned links | Automation (Chrome) |
 | Safari | New tab, New window, Private window, Bookmarks, Reading List, History, Downloads | Accessibility |
-| Your own `links` tile | The links you list in `config.json`, in Chrome | nothing |
+| Your own `links` tile | The links you list in `config.json`, in Chrome | Automation (Chrome) |
 | Mail | Inbox, Drafts, Sent, Junk, Trash, New email | Automation (Mail) |
 | Outlook | Inbox, Drafts, Sent, Junk, Deleted, New email | Automation (Outlook) |
-| Gmail | Inbox, Drafts, Sent, Starred, Compose, **Labels ›** + pinned links | nothing |
-| WhatsApp | **Level 1:** New chat, Search, your recent chats, then your pinned contacts. Tapping any of them opens the chat. With `whatsapp_send` on, the deck moves to **Level 2:** a message box and emoji (‹ Back returns to the contacts) | Accessibility + Automation |
-| YT Music | **Song search** (type, or tap the mic and then the keyboard's own mic key), **seek bar** with -10s / +10s, Previous, Play/Pause, Next, Home, Explore, Library, Podcasts + pinned links | Accessibility; seek bar: Chrome setting above |
-| Gemini | New chat, **Recent chats ›**, Gems + pinned links | nothing |
+| Gmail | Inbox, Drafts, Sent, Starred, Compose, **Labels ›** + pinned links | Automation (Chrome); Labels: Chrome setting above |
+| WhatsApp | **Level 1:** New chat, Search, your recent chats, then your pinned contacts. Tapping any of them opens the chat. With `whatsapp_send` on, the deck moves to **Level 2:** a message box and emoji (‹ Back returns to the contacts) | Accessibility |
+| YT Music | **Song search** (type, or tap the mic and then the keyboard's own mic key), **seek bar** with -10s / +10s, Previous, Play/Pause, Next, Home, Explore, Library, Podcasts + pinned links | Accessibility, Automation (Chrome); seek bar: Chrome setting above |
+| Gemini | New chat, **Recent chats ›**, Gems + pinned links | Automation (Chrome); Recent chats: Chrome setting above |
 | Finder | Home, Desktop, Documents, Downloads, Applications, all in the same Finder window | Automation (Finder) |
 | Activity | CPU, Memory, Energy, Disk, Network, Search | Accessibility |
-| Settings | General, VPN, Focus, Wi-Fi, Bluetooth, Sound, Displays, Login Items, Accessibility / Automation / Full Disk Access pages | nothing |
+| Settings | General, VPN, Focus, Wi-Fi, Bluetooth, Sound, Displays, Login Items, Device Control (Accessibility) / Automation / Full Disk Access pages | nothing |
 
 The right rail has **Desktop** (shows the Mac's desktop), volume, DND and Lock. There is no Sleep button on purpose: it would take the deck offline, and the phone can't wake the Mac.
 
@@ -270,7 +273,8 @@ project folder, remove **macdeck** from the Accessibility list, and delete the i
 | **Offline** pill | Server stopped or Mac asleep. Start the server; check Wi-Fi and the address |
 | Battery shows `--%` | No reading yet: plug the iPhone into the Mac and unlock it (section 3) |
 | Tap opens nothing, toast says "not installed" | That app is missing on this Mac, or its name in `config.json` is wrong |
-| Toast "Mac: allow Accessibility..." / "...Automation..." | Approve it (section 4) ; if macdeck is already on, remove it from the list and allow it again |
+| Toast "Look at the Mac..." | macOS is waiting for your answer in a window on the Mac. Allow it, then tap again |
+| Toast "Mac: allow macdeck..." or "Mac: allow Automation..." | Approve it (section 4); if macdeck is already on, remove it from the list and allow it again |
 | WhatsApp shows no chats | Tap the WhatsApp tile again; its window has to be open on the Mac |
 | Toast starting "config.json:" | A mistake in your settings; the message says what to fix (section 6) |
 | YT Music Previous/Next do nothing | Start a song first: media keys go to whatever played last |
@@ -280,7 +284,7 @@ project folder, remove **macdeck** from the Accessibility list, and delete the i
 
 ## 9. Security
 - Every URL lives under the secret `.token`. Treat the address like a password. To rotate it: delete `.token`, restart the server, then re-add the Home Screen icon and update the Shortcuts URLs.
-- Only the tiles in `config.json` and the fixed buttons in `server.py` can run. Nothing is built from text the iPhone sends. Pinned links must be `https`.
+- Only the tiles in `config.json` and the fixed buttons in `server.py` can run. Text you type on the iPhone is only ever a song search or a WhatsApp message, never a command. Pinned links must be `https`.
 - LAN only. Do not port-forward it. It is plain HTTP, so use it on a Wi-Fi you trust.
 
 ## 10. iPhone battery care

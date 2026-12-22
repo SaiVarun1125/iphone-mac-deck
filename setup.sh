@@ -9,6 +9,9 @@ PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 stop() { echo "$1" >&2; exit 1; }
 
 [ "$(uname)" = Darwin ] || stop "Mac Deck only runs on a Mac."
+case "$DECK/" in  # macOS keeps background programs out of these folders, so the deck could not start
+  "$HOME"/Desktop/*|"$HOME"/Documents/*|"$HOME"/Downloads/*) stop "Move this folder to your home folder first (not Desktop, Documents or Downloads), then run ./setup.sh again." ;;
+esac
 if ! xcode-select -p >/dev/null 2>&1; then
   xcode-select --install || true
   stop "Install Apple's command line tools in the window that just opened, then run ./setup.sh again."

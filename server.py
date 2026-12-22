@@ -688,7 +688,9 @@ def run(cmd):
 def permission_hint(msg):
     """Turn a macOS permission error into something readable on the iPhone."""
     if "assistive" in msg or "1002" in msg:
-        return "Mac: allow macdeck in Privacy & Security > Device Control and Data Access"
+        return "Mac: allow macdeck in Privacy & Security > Device Control and Data Access (Accessibility before macOS 27)"
+    if "timed out" in msg:  # a permission question on the Mac holds the command until it is answered
+        return "Look at the Mac: if it asks for permission, allow it, then tap again"
     if "-1743" in msg or "not authorized" in msg:
         return "Mac: allow Automation in Privacy & Security"
     if "JavaScript" in msg:
@@ -874,7 +876,7 @@ class Handler(BaseHTTPRequestHandler):
             if cmd is None:
                 return self._send(200, {"ok": True, "error": ""})
             ok, msg = run(ch(cmd, navigate=False) if isinstance(cmd, str) else ["open"] + cmd)
-            return self._send(200 if ok else 502, {"ok": ok, "error": "not installed" if not ok else ""})
+            return self._send(200 if ok else 502, {"ok": ok, "error": "" if ok else permission_hint(msg) or name + " is not installed on the Mac"})
         if sub == "api/do":  # a button from an app's panel
             cmd = next((c for i, _, c in (panel(str(data.get("app"))) or []) if i == data.get("id")), None)
             if not cmd:
