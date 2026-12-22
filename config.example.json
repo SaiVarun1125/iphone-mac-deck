@@ -1,0 +1,17 @@
+{
+  "groups": [
+    { "name": "Work", "tiles": ["Terminal", "Claude",
+      { "name": "Notes", "app": "Notes", "icon": "doc", "color": "#b4c85a" }] },
+    { "name": "Browse", "tiles": ["Chrome", "Safari",
+      { "name": "Links", "icon": "star", "color": "#fa7080",
+        "links": { "Wikipedia": "https://www.wikipedia.org/", "Maps": "https://www.google.com/maps" } }] },
+    { "name": "Email", "tiles": ["Mail", "Outlook", "Gmail"] },
+    { "name": "Chat & Music", "tiles": ["WhatsApp", "YouTube Music", "Gemini"] },
+    { "name": "System", "tiles": ["Finder", "Activity Monitor", "System Settings"] }
+  ],
+  "rail": ["desktop", "vol-up", "vol-down", "dnd", "lock"],
+  "low_battery": 30,
+  "whatsapp_send": false,
+  "folders": ["~/Documents", "~/Projects/*"],
+  "emoji": ["😀", "😂", "🥰", "😍", "😎", "🤔", "😅", "😭", "👍", "👏", "🙏", "🔥", "❤️", "🎉", "✅", "💯", "🤝", "🙌", "😴", "😢", "😡", "👀", "🚀", "✨"]
+}

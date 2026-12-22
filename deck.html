@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Mac Deck">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230C0E12'/%3E%3Crect x='6' y='6' width='8' height='8' rx='2' fill='%234DA3FF'/%3E%3Crect x='18' y='6' width='8' height='8' rx='2' fill='%2334D399'/%3E%3Crect x='6' y='18' width='8' height='8' rx='2' fill='%23FBBF24'/%3E%3Crect x='18' y='18' width='8' height='8' rx='2' fill='%23A78BFA'/%3E%3C/svg%3E">
+  <title>Mac Deck</title>
+  <style>
+    :root {
+      --bg: #0B0D11;
+      --surface: #151921;
+      --surface-hover: #1B202B;
+      --surface-pressed: #252C3B;
+      --border: #252B37;
+      --border-strong: #343C4E;
+      --text: #F5F7FA;
+      --text-muted: #8C96A8;
+      --text-dim: #5E6778;
+
+
+      --status-online: #22C55E;
+      --status-offline: #EF4444;
+      --status-warn: #F59E0B;
+      --alert-red: #DC2626;
+      --alert-red-bright: #EF4444;
+      --alert-red-dark: #991B1B;
+
+      --radius-tile: 18px;
+      --radius-sm: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .stage {
+      width: 100%;
+      height: 100%;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      background-color: var(--bg);
+    }
+
+    .deck {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      background-color: var(--bg);
+      overflow: hidden;
+    }
+
+    /* Desktop preview bezel only when opened on screens larger than iPhone 7 */
+    @media (min-width: 700px) and (min-height: 420px) {
+      .stage {
+        background: radial-gradient(circle at 50% 30%, #1C212C 0%, #090B0E 100%);
+      }
+      .deck {
+        width: 667px;
+        height: 375px;
+        border-radius: 28px;
+        border: 1px solid #2A303E;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), 0 0 0 8px #11141B;
+      }
+    }
+
+    /* Header Strip */
+    .header {
+      height: 44px;
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      padding: 0 14px;
+      background-color: #0F1218;
+      border-bottom: 1px solid #1E232E;
+    }
+
+    .clock {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .header-right {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    .pill {
+      display: -webkit-inline-flex;
+      display: inline-flex;
+      -webkit-align-items: center;
+      align-items: center;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      margin-left: 7px;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .pill:active {
+      background-color: var(--surface-pressed);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--status-online);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
+      margin-right: 6px;
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
+    }
+
+    .pill.is-offline {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #FCA5A5;
+    }
+
+    .pill.is-offline .status-dot {
+      background-color: var(--status-offline);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
+    }
+
+    .pill-battery {
+      color: var(--text);
+    }
+
+    .pill-battery.is-low {
+      border-color: rgba(239, 68, 68, 0.75);
+      background-color: rgba(220, 38, 38, 0.22);
+      color: #FCA5A5;
+    }
+
+    .pill-battery.is-charging {
+      border-color: rgba(34, 197, 94, 0.55);
+      background-color: rgba(34, 197, 94, 0.14);
+      color: #86EFAC;
+    }
+
+    .pill-battery.is-stale {
+      border-color: rgba(245, 158, 11, 0.6);
+      background-color: rgba(245, 158, 11, 0.14);
+      color: #FCD34D;
+    }
+
+    .batt-icon {
+      width: 16px;
+      height: 11px;
+      margin-right: 5px;
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
+    }
+
+    .snooze-tag {
+      margin-left: 4px;
+      font-size: 10px;
+      color: #FCD34D;
+      opacity: 0.95;
+    }
+
+    /* Main Tile Grid Area */
+    .main {
+      -webkit-flex: 1;
+      flex: 1;
+      min-height: 0;
+      padding: 8px 12px 6px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+    }
+
+    .group {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-flex: 1;
+      flex: 1;
+      min-height: 0;
+      margin-bottom: 8px;
+    }
+
+    .group:last-child {
+      margin-bottom: 0;
+    }
+
+    .group-header {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      height: 15px;
+      margin-bottom: 5px;
+      padding-left: 2px;
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
+    }
+
+    .group-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .tile-row {
+      -webkit-flex: 1;
+      flex: 1;
+      min-height: 88px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-column-gap: 9px;
+    }
+
+    .tile {
+      position: relative;
+      min-width: 88px;
+      min-height: 88px;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      border-radius: var(--radius-tile);
+      background-color: rgba(var(--c), .15);
+      color: var(--text);
+      font-family: var(--font-sans);
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      padding: 8px 6px;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-appearance: none;
+      appearance: none;
+      outline: none;
+      -webkit-transition: -webkit-transform 90ms cubic-bezier(0.2, 0, 0, 1), background-color 90ms ease, border-color 110ms ease, box-shadow 110ms ease;
+      transition: transform 90ms cubic-bezier(0.2, 0, 0, 1), background-color 90ms ease, border-color 110ms ease, box-shadow 110ms ease;
+    }
+
+    .tile-icon {
+      width: 40px;
+      height: 40px;
+      margin-bottom: 6px;
+      color: rgb(var(--c));
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
+    }
+
+    .tile-label {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    /* Pressed + Haptic Flash States */
+    .tile:active,
+    .tile.is-pressed {
+      -webkit-transform: scale(0.93);
+      transform: scale(0.93);
+      background-color: rgba(var(--c), .38);
+    }
+
+    /* Offline Mode */
+    .deck.is-mac-offline .tile {
+      opacity: 0.42;
+      border-style: dashed;
+    }
+
+    .deck.is-mac-offline .quick-btn {
+      opacity: 0.48;
+    }
+
+    /* Footer Quick Actions */
+    .footer {
+      height: 62px;
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
+      padding: 6px 12px 10px;
+      background-color: #0F1218;
+      border-top: 1px solid #1E232E;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-column-gap: 8px;
+    }
+
+    .quick-btn {
+      height: 46px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background-color: #181D27;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-appearance: none;
+      appearance: none;
+      outline: none;
+      -webkit-transition: -webkit-transform 90ms ease, background-color 90ms ease, border-color 110ms ease;
+      transition: transform 90ms ease, background-color 90ms ease, border-color 110ms ease;
+    }
+
+    .quick-btn svg {
+      width: 16px;
+      height: 16px;
+      margin-right: 5px;
+      color: var(--text-muted);
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
+    }
+
+    .quick-btn:active,
+    .quick-btn.is-pressed {
+      -webkit-transform: scale(0.94);
+      transform: scale(0.94);
+      background-color: #262E3E;
+      border-color: #718096;
+    }
+
+    /* Toast */
+    .toast {
+      position: absolute;
+      left: 50%;
+      bottom: 72px;
+      -webkit-transform: translateX(-50%) translateY(14px);
+      transform: translateX(-50%) translateY(14px);
+      width: -webkit-max-content;
+      width: max-content;
+      max-width: 400px;
+      padding: 10px 16px;
+      border-radius: 20px;
+      background-color: rgba(24, 29, 39, 0.96);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 40;
+      -webkit-transition: opacity 150ms ease, -webkit-transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      transition: opacity 150ms ease, transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      -webkit-transform: translateX(-50%) translateY(0);
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Compact Demo State Popover (toggled via Battery Pill) */
+    .test-menu {
+      position: absolute;
+      top: 48px;
+      right: 12px;
+      width: 206px;
+      padding: 8px;
+      border-radius: 12px;
+      background-color: #161B24;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+      z-index: 60;
+      display: none;
+    }
+
+    .test-menu.is-open {
+      display: block;
+    }
+
+    .test-menu-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 2px 6px 6px;
+    }
+
+    .test-menu-btn {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      margin-bottom: 4px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background-color: #1F2533;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .test-menu-btn:last-child {
+      margin-bottom: 0;
+    }
+
+    .test-menu-btn:active {
+      background-color: #2E374B;
+    }
+
+    /* Full-Screen Low-Battery Alert */
+    @-webkit-keyframes alertPulse {
+      0%   { background-color: #991B1B; }
+      50%  { background-color: #DC2626; }
+      100% { background-color: #991B1B; }
+    }
+
+    @keyframes alertPulse {
+      0%   { background-color: #991B1B; }
+      50%  { background-color: #DC2626; }
+      100% { background-color: #991B1B; }
+    }
+
+    @-webkit-keyframes ringPulse {
+      0%   { opacity: 0.9; -webkit-transform: scale(0.97); transform: scale(0.97); }
+      50%  { opacity: 1; -webkit-transform: scale(1.03); transform: scale(1.03); }
+      100% { opacity: 0.9; -webkit-transform: scale(0.97); transform: scale(0.97); }
+    }
+
+    @keyframes ringPulse {
+      0%   { opacity: 0.9; transform: scale(0.97); }
+      50%  { opacity: 1; transform: scale(1.03); }
+      100% { opacity: 0.9; transform: scale(0.97); }
+    }
+
+    .battery-alert {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 100;
+      display: none;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      padding: 46px 24px 36px;
+      text-align: center;
+      color: #FFFFFF;
+      background-color: #B91C1C;
+      -webkit-animation: alertPulse 1.35s ease-in-out infinite;
+      animation: alertPulse 1.35s ease-in-out infinite;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .battery-alert.is-active {
+      display: -webkit-flex;
+      display: flex;
+    }
+
+    .alert-badge {
+      display: -webkit-inline-flex;
+      display: inline-flex;
+      -webkit-align-items: center;
+      align-items: center;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background-color: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .alert-center {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    .alert-percent {
+      font-size: 124px;
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .alert-cta {
+      margin-top: 22px;
+      padding: 12px 30px;
+      border-radius: 14px;
+      background-color: #FFFFFF;
+      color: #991B1B;
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+      -webkit-animation: ringPulse 1.35s ease-in-out infinite;
+      animation: ringPulse 1.35s ease-in-out infinite;
+    }
+
+    .alert-sub {
+      margin-top: 16px;
+      font-size: 15px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .alert-snooze {
+      width: 100%;
+      padding: 16px 20px;
+      border-radius: 14px;
+      background-color: rgba(0, 0, 0, 0.26);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      font-size: 15px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    /* ---- Per-app panel ---- */
+    .panel {
+      grid-column: 1; grid-row: 2; min-width: 0; min-height: 0;
+      display: none;
+      -webkit-flex-direction: column; flex-direction: column;
+      padding: 8px 10px;
+      --c: 255,255,255;
+    }
+    .panel.is-open { display: -webkit-flex; display: flex; }
+    .panel-head {
+      display: -webkit-flex; display: flex;
+      -webkit-align-items: center; align-items: center;
+      height: 44px; margin-bottom: 6px;
+      -webkit-flex-shrink: 0; flex-shrink: 0;
+    }
+    .panel-back {
+      height: 40px; padding: 0 18px;
+      border-radius: 12px; border: 1px solid var(--border-strong);
+      background-color: #181D27; color: var(--text);
+      font-family: var(--font-sans); font-size: 15px; font-weight: 700;
+      -webkit-appearance: none; appearance: none; touch-action: manipulation;
+    }
+    .panel-back:active { background-color: #262E3E; }
+    .panel-title { margin-left: 14px; font-size: 18px; font-weight: 800; color: rgb(var(--c)); }
+    .panel-grid {
+      -webkit-flex: 1; flex: 1; min-height: 0;
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      grid-auto-rows: 78px; grid-gap: 8px; align-content: start;
+    }
+    .panel-btn {
+      border: 0;
+      border-radius: var(--radius-tile);
+      background-color: rgba(var(--c), .15); color: var(--text);
+      font-family: var(--font-sans); font-size: 14px; font-weight: 600; line-height: 1.2;
+      padding: 6px 8px; overflow: hidden;
+      -webkit-appearance: none; appearance: none; touch-action: manipulation;
+      -webkit-transition: -webkit-transform 90ms ease; transition: transform 90ms ease;
+    }
+    .panel-emoji { font-size: 34px; padding: 0; }
+    .panel-btn.has-icon { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
+      -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; font-size: 13px; }
+    .pi { display: block; height: 30px; margin-bottom: 5px; color: rgb(var(--c)); }
+    .panel-btn.has-icon { padding: 2px 6px; }
+    .panel-btn:active, .panel-btn.is-pressed {
+      -webkit-transform: scale(0.95); transform: scale(0.95);
+      background-color: rgba(var(--c), .38);
+    }
+
+    .song-form { display: none; -webkit-flex: 1; flex: 1; min-width: 0; margin-left: 14px; }
+    .song-form.is-on { display: -webkit-flex; display: flex; }
+    .song-form input { -webkit-flex: 1; flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 0; border-radius: 12px 0 0 12px;
+      background-color: rgba(var(--c), .15); color: var(--text); font-family: var(--font-sans); font-size: 16px;
+      -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text; }
+    .song-form input::placeholder { color: #AEB8CC; }
+    .song-form button { width: 54px; height: 40px; border: 0; border-radius: 0 12px 12px 0; background-color: rgba(var(--c), .38);
+      color: var(--text); -webkit-appearance: none; appearance: none; touch-action: manipulation; }
+
+    .chat-form button { width: 74px; font-size: 15px; font-weight: 800; background-color: rgb(var(--c)); color: #0B0D11; }
+    .chat-form button:disabled { opacity: .4; }
+    .panel-title { min-width: 0; max-width: 170px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .now { display: none; height: 58px; margin-bottom: 8px; padding: 0 6px; border-radius: var(--radius-tile); background-color: rgba(var(--c), .15);
+      -webkit-align-items: center; align-items: center; -webkit-flex-shrink: 0; flex-shrink: 0; }
+    .now.is-on { display: -webkit-flex; display: flex; }
+    .now button { width: 52px; height: 46px; border: 0; border-radius: 10px; background: none; color: var(--text); font-family: var(--font-sans);
+      font-size: 14px; font-weight: 700; -webkit-appearance: none; appearance: none; touch-action: manipulation; }
+    .now button:active { background-color: rgba(var(--c), .38); }
+    .now-mid { -webkit-flex: 1; flex: 1; min-width: 0; padding: 0 6px; }
+    .now-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .now-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .now-row input { -webkit-flex: 1; flex: 1; min-width: 0; height: 30px; margin: 0 10px; background: none; -webkit-appearance: none; appearance: none; }
+    .now-row input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background-color: rgba(var(--c), .4); }
+    .now-row input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 12px; background-color: rgb(var(--c)); }
+    .now.is-hint button, .now.is-hint .now-row { display: none; }
+    .now.is-hint .now-title { white-space: normal; font-weight: 600; }
+
+    .offline { display: none; position: absolute; left: 0; right: 0; top: 36px; bottom: 0; z-index: 50; padding: 0 60px; text-align: center;
+      background-color: #0B0D11; color: var(--text); font-family: var(--font-sans);
+      -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
+    .deck.is-mac-offline .offline { display: -webkit-flex; display: flex; }
+    .offline svg { width: 64px; height: 64px; color: var(--status-offline); }
+    .offline b { margin: 10px 0 8px; font-size: 30px; font-weight: 800; }
+    .offline span { font-size: 16px; line-height: 1.4; color: #AEB8CC; }
+    .offline i { margin-top: 12px; font-size: 14px; font-style: normal; color: #AEB8CC; }
+
+    /* ---- Landscape layout (667x375): header on top, 4 group columns, quick actions as a right rail ---- */
+    .deck {
+      display: -webkit-box;
+      display: grid;
+      grid-template-columns: 1fr 92px;
+      grid-template-rows: 36px 1fr;
+    }
+    .header { grid-column: 1 / 3; grid-row: 1; height: 36px; }
+    .main {
+      grid-column: 1; grid-row: 2;
+      -webkit-flex-direction: row; flex-direction: row;
+      -webkit-justify-content: flex-start; justify-content: flex-start;
+      padding: 8px 10px;
+    }
+    .group { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; margin-bottom: 0; margin-right: 8px; }
+    .group:last-child { margin-right: 0; }
+    .tile-row {
+      min-height: 0;
+      grid-template-columns: 1fr;
+      grid-template-rows: repeat(var(--n, 3), 1fr);
+      grid-row-gap: 6px;
+    }
+    .tile { min-width: 0; min-height: 0; }
+    .is-tight .tile { padding: 3px 6px; }
+    .is-tight .tile .tile-icon { width: 28px; height: 28px; margin-bottom: 3px; }
+    .group-label { letter-spacing: 0.05em; white-space: nowrap; }
+    .footer {
+      grid-column: 2; grid-row: 2; height: auto;
+      padding: 8px;
+      border-top: 0; border-left: 1px solid #1E232E;
+      grid-template-columns: 1fr;
+      grid-template-rows: repeat(var(--n, 5), 1fr);
+      grid-column-gap: 0; grid-row-gap: 6px;
+    }
+    .quick-btn { height: auto; min-height: 44px; padding: 0 4px; border: 0; border-radius: var(--radius-tile);
+      -webkit-flex-direction: column; flex-direction: column; font-size: 12px; }
+    .quick-btn svg { width: 22px; height: 22px; margin: 0 0 4px; color: #AEB8CC; }
+    .toast { bottom: 14px; }
+    .alert-percent { font-size: 92px; }
+    .alert-cta { margin-top: 8px; padding: 8px 26px; font-size: 26px; }
+    .alert-sub { margin-top: 6px; font-size: 14px; }
+    .alert-snooze { padding: 12px 20px; }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div id="deck" class="deck" role="application" aria-label="Mac Control Deck">
+      <!-- Header -->
+      <header class="header">
+        <div id="clock" class="clock" aria-live="off">--:--</div>
+        <div class="header-right">
+          <button id="mac-pill" type="button" class="pill" aria-label="Mac connection status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="mac-label">Mac</span>
+          </button>
+          <button id="battery-pill" type="button" class="pill pill-battery" aria-label="Battery level and test controls">
+            <svg id="batt-svg" class="batt-icon" viewBox="0 0 22 12" fill="none" aria-hidden="true">
+              <rect x="0.75" y="1" width="18" height="10" rx="2.2" stroke="currentColor" stroke-width="1.5"/>
+              <rect x="19.5" y="3.8" width="2" height="4.4" rx="0.8" fill="currentColor"/>
+              <rect id="batt-fill" x="2.6" y="2.8" width="12" height="6.4" rx="1" fill="currentColor"/>
+            </svg>
+            <span id="battery-text">84%</span>
+            <span id="snooze-tag" class="snooze-tag" style="display:none;"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Test Control Popover (tap battery pill to toggle) -->
+      <div id="test-menu" class="test-menu" role="menu" aria-label="Demo test presets">
+        <div class="test-menu-title">Demo Test States</div>
+        <button type="button" class="test-menu-btn" data-preset="normal">Normal (84%, Online)</button>
+        <button type="button" class="test-menu-btn" data-preset="low">Low Battery (?battery=25)</button>
+        <button type="button" class="test-menu-btn" data-preset="charging">Charging (?battery=25&amp;charging=1)</button>
+        <button type="button" class="test-menu-btn" data-preset="offline">Mac Offline (?offline=1)</button>
+        <button type="button" class="test-menu-btn" data-preset="stale">Stale Battery (?stale=1)</button>
+      </div>
+
+      <!-- Main Launcher Grid -->
+      <main class="main">
+        <!-- filled from config.json, see "Launcher tiles" below -->
+      </main>
+
+      <!-- Per-app control panel (second layer, filled from the server) -->
+      <section id="panel" class="panel" aria-label="App controls">
+        <div class="panel-head">
+          <button id="panel-back" type="button" class="panel-back">&#8249; Back</button>
+          <span id="panel-title" class="panel-title"></span>
+          <form id="song-form" class="song-form" action="#">
+            <input id="song-q" type="search" placeholder="Search a song" autocomplete="off" autocorrect="off" aria-label="Search a song">
+            <button id="song-mic" type="button" aria-label="Speak a song name"><svg width="24" height="24" aria-hidden="true"></svg></button>
+          </form>
+          <form id="chat-form" class="song-form chat-form" action="#">
+            <input id="chat-q" type="text" placeholder="Message" maxlength="500" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true" enterkeyhint="send" aria-label="Message">
+            <button id="chat-send" type="submit" disabled>Send</button>
+          </form>
+        </div>
+        <div id="now" class="now">
+          <button id="now-back" type="button" aria-label="Back 10 seconds">−10s</button>
+          <div class="now-mid">
+            <div id="now-title" class="now-title"></div>
+            <div class="now-row"><span id="now-at">0:00</span><input id="now-bar" type="range" min="0" max="1" step="1" value="0" aria-label="Song position"><span id="now-len">0:00</span></div>
+          </div>
+          <button id="now-fwd" type="button" aria-label="Forward 10 seconds">+10s</button>
+        </div>
+        <div id="panel-grid" class="panel-grid"></div>
+      </section>
+
+      <!-- Footer Quick Actions -->
+      <footer class="footer" aria-label="Mac quick actions">
+        <button type="button" class="quick-btn" data-act="desktop" data-action="Showing the desktop">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 11L12 3l9 8M5 9.5V20h5v-6h4v6h5V9.5"/>
+          </svg>
+          <span>Desktop</span>
+        </button>
+        <button type="button" class="quick-btn" data-act="vol-up" data-action="Volume up">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="16" y1="12" x2="22" y2="12"/>
+            <line x1="19" y1="9" x2="19" y2="15"/>
+          </svg>
+          <span>Vol +</span>
+        </button>
+        <button type="button" class="quick-btn" data-act="vol-down" data-action="Volume down">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="16" y1="12" x2="21" y2="12"/>
+          </svg>
+          <span>Vol −</span>
+        </button>
+        <button type="button" class="quick-btn" data-act="dnd" data-action="Do Not Disturb switched">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>
+          </svg>
+          <span>DND</span>
+        </button>
+        <button type="button" class="quick-btn" data-act="lock" data-action="Locking Mac...">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="11" width="16" height="10" rx="2"/>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+          </svg>
+          <span>Lock</span>
+        </button>
+      </footer>
+
+      <!-- Shown whenever the Mac stops answering -->
+      <div class="offline" role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 5h14v10M5 9v6h8M2 19h16M3 3l18 18"/>
+        </svg>
+        <b>Mac is offline</b>
+        <span>It may be asleep, shut down, or on another Wi-Fi.<br>Press a key on the Mac to wake it. The deck reconnects by itself.</span>
+        <i id="offline-for"></i>
+      </div>
+
+      <!-- Toast -->
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+      <!-- Full-Screen Low-Battery Alert Overlay -->
+      <div id="battery-alert" class="battery-alert" role="alertdialog" aria-modal="true" aria-hidden="true" aria-label="Low battery warning">
+        <div class="alert-badge">iPhone Battery Low</div>
+        <div class="alert-center">
+          <div id="alert-percent" class="alert-percent">25%</div>
+          <div class="alert-cta">PLUG IN</div>
+          <div class="alert-sub">Connect the charger to keep the deck alive</div>
+        </div>
+        <div class="alert-snooze">Tap anywhere to snooze 10 min</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var DECK = /*CONFIG*/null || { groups: [], rail: [], low: 30, problem: '' };  // the server puts config.json here
+
+      var SNOOZE_MS = 10 * 60 * 1000;
+      var LOW_BATTERY_THRESHOLD = DECK.low;
+
+      var deckEl = document.getElementById('deck');
+      var clockEl = document.getElementById('clock');
+      var macPillEl = document.getElementById('mac-pill');
+      var macLabelEl = document.getElementById('mac-label');
+      var batteryPillEl = document.getElementById('battery-pill');
+      var batteryTextEl = document.getElementById('battery-text');
+      var battFillEl = document.getElementById('batt-fill');
+      var snoozeTagEl = document.getElementById('snooze-tag');
+      var toastEl = document.getElementById('toast');
+      var testMenuEl = document.getElementById('test-menu');
+      var alertEl = document.getElementById('battery-alert');
+      var alertPercentEl = document.getElementById('alert-percent');
+
+      // Opened as a plain file (design preview) or with ?demo=1 -> simulated data, no server calls.
+      var DEMO = window.location.protocol === 'file:' || /[?&]demo=1/.test(window.location.search);
+      var STALE_S = 12 * 3600;
+      var loadedVer = null;
+
+      var state = {
+        battery: DEMO ? 84 : null,
+        charging: false,
+        macOnline: true,
+        batteryStale: false,
+        snoozedUntil: 0
+      };
+
+      var toastTimer = null;
+      var snoozeTimer = null;
+      var snoozeTickTimer = null;
+
+      function parseQuery() {
+        var out = {};
+        var search = window.location.search || '';
+        if (search.charAt(0) === '?') {
+          search = search.slice(1);
+        }
+        if (!search) {
+          return out;
+        }
+        var pairs = search.split('&');
+        for (var i = 0; i < pairs.length; i++) {
+          var part = pairs[i];
+          if (!part) continue;
+          var idx = part.indexOf('=');
+          var key = idx >= 0 ? decodeURIComponent(part.slice(0, idx)) : decodeURIComponent(part);
+          var val = idx >= 0 ? decodeURIComponent(part.slice(idx + 1)) : '';
+          out[key.toLowerCase()] = val;
+        }
+        return out;
+      }
+
+      function updateClock() {
+        var now = new Date();
+        var hours = now.getHours();
+        var mins = now.getMinutes();
+        var ampm = hours >= 12 ? 'PM' : 'AM';
+        var h12 = hours % 12;
+        if (h12 === 0) h12 = 12;
+        var mStr = mins < 10 ? '0' + mins : String(mins);
+        clockEl.textContent = h12 + ':' + mStr + ' ' + ampm;
+      }
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add('is-visible');
+        if (toastTimer) {
+          window.clearTimeout(toastTimer);
+        }
+        toastTimer = window.setTimeout(function () {
+          toastEl.classList.remove('is-visible');
+        }, 1800);
+      }
+
+      function flashPressed(el) {
+        el.classList.add('is-pressed');
+        window.setTimeout(function () {
+          el.classList.remove('is-pressed');
+        }, 210);
+      }
+
+      function clearSnoozeTimers() {
+        if (snoozeTimer) {
+          window.clearTimeout(snoozeTimer);
+          snoozeTimer = null;
+        }
+        if (snoozeTickTimer) {
+          window.clearInterval(snoozeTickTimer);
+          snoozeTickTimer = null;
+        }
+      }
+
+      function formatSnoozeRemaining(ms) {
+        var totalSec = Math.max(0, Math.ceil(ms / 1000));
+        var mins = Math.floor(totalSec / 60);
+        var secs = totalSec % 60;
+        return mins + ':' + (secs < 10 ? '0' + secs : String(secs));
+      }
+
+      function renderState() {
+        // Mac online / offline
+        if (state.macOnline) {
+          deckEl.classList.remove('is-mac-offline');
+          macPillEl.classList.remove('is-offline');
+          macLabelEl.textContent = 'Mac';
+        } else {
+          deckEl.classList.add('is-mac-offline');
+          macPillEl.classList.add('is-offline');
+          macLabelEl.textContent = 'Offline';
+        }
+
+        // Battery pill
+        var known = state.battery !== null;
+        var clamped = known ? Math.max(0, Math.min(100, Math.round(state.battery))) : 100;
+        var fillWidth = Math.max(1.5, (clamped / 100) * 14.2);
+        battFillEl.setAttribute('width', fillWidth.toFixed(1));
+
+        batteryPillEl.classList.remove('is-low', 'is-charging', 'is-stale');
+
+        if (!known) {
+          batteryPillEl.classList.add('is-stale');
+          batteryTextEl.textContent = '--%';
+        } else if (state.charging) {
+          batteryPillEl.classList.add('is-charging');
+          // The reading is only taken when the charger is plugged in, so don't show an old number as current.
+          batteryTextEl.textContent = state.lastAge > 1800 ? '\u26A1 Charging' : '\u26A1 ' + clamped + '%';
+        } else if (state.batteryStale) {
+          batteryPillEl.classList.add('is-stale');
+          batteryTextEl.textContent = clamped + '% ?';
+        } else if (clamped < LOW_BATTERY_THRESHOLD) {
+          batteryPillEl.classList.add('is-low');
+          batteryTextEl.textContent = clamped + '%';
+        } else {
+          batteryTextEl.textContent = clamped + '%';
+        }
+
+        // Snooze countdown badge
+        var now = Date.now();
+        var isSnoozed = state.snoozedUntil > now && !state.charging && clamped < LOW_BATTERY_THRESHOLD;
+        if (isSnoozed) {
+          snoozeTagEl.style.display = 'inline';
+          snoozeTagEl.textContent = '\u00B7 ' + formatSnoozeRemaining(state.snoozedUntil - now);
+        } else {
+          snoozeTagEl.style.display = 'none';
+          snoozeTagEl.textContent = '';
+        }
+
+        // Full-screen low-battery alert
+        var shouldAlert = clamped < LOW_BATTERY_THRESHOLD && !state.charging && !isSnoozed;
+        alertPercentEl.textContent = clamped + '%';
+        if (shouldAlert) {
+          alertEl.classList.add('is-active');
+          alertEl.setAttribute('aria-hidden', 'false');
+        } else {
+          alertEl.classList.remove('is-active');
+          alertEl.setAttribute('aria-hidden', 'true');
+        }
+      }
+
+      function snoozeAlert() {
+        clearSnoozeTimers();
+        state.snoozedUntil = Date.now() + SNOOZE_MS;
+        renderState();
+        showToast('Low-battery alert snoozed for 10 min');
+
+        snoozeTickTimer = window.setInterval(function () {
+          if (Date.now() >= state.snoozedUntil) {
+            clearSnoozeTimers();
+            state.snoozedUntil = 0;
+          }
+          renderState();
+        }, 1000);
+
+        snoozeTimer = window.setTimeout(function () {
+          clearSnoozeTimers();
+          state.snoozedUntil = 0;
+          renderState();
+        }, SNOOZE_MS);
+      }
+
+      function applyPreset(preset) {
+        testMenuEl.classList.remove('is-open');
+        if (preset === 'normal') {
+          clearSnoozeTimers();
+          state.battery = 84;
+          state.charging = false;
+          state.macOnline = true;
+          state.batteryStale = false;
+          state.snoozedUntil = 0;
+          renderState();
+          showToast('Demo state: 84% Normal');
+        } else if (preset === 'low') {
+          clearSnoozeTimers();
+          state.battery = 25;
+          state.charging = false;
+          state.batteryStale = false;
+          state.snoozedUntil = 0;
+          renderState();
+        } else if (preset === 'charging') {
+          clearSnoozeTimers();
+          state.battery = 25;
+          state.charging = true;
+          state.batteryStale = false;
+          state.snoozedUntil = 0;
+          renderState();
+          showToast('Charging detected \u2014 alert cleared');
+        } else if (preset === 'offline') {
+          state.macOnline = !state.macOnline;
+          renderState();
+          showToast(state.macOnline ? 'Mac reconnected' : 'Mac offline (asleep / unreachable)');
+        } else if (preset === 'stale') {
+          state.batteryStale = !state.batteryStale;
+          state.charging = false;
+          renderState();
+          showToast(state.batteryStale ? 'Battery reading stale (>60m)' : 'Battery telemetry fresh');
+        }
+      }
+
+      function api(path, body) {
+        return fetch('api/' + path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        }).then(function (r) {
+          return r.json().then(function (j) { return { ok: r.ok, data: j }; });
+        });
+      }
+
+      function openApp(name) {
+        if (DEMO) { showToast('Opening ' + name + '...'); return; }
+        if (!state.macOnline) { showToast('Mac unreachable \u2014 cannot open ' + name); return; }
+        showToast('Opening ' + name + '...');
+        api('open', { app: name }).then(function (r) {
+          if (!r.ok) showToast(name + ' is not installed on the Mac');
+        }).catch(function () {
+          showToast('Mac unreachable \u2014 cannot open ' + name);
+        });
+      }
+
+      // Second layer: tapping a tile also opens that app's own buttons (list comes from the server).
+      var mainEl = document.querySelector('.main');
+      var panelEl = document.getElementById('panel');
+      var panelGridEl = document.getElementById('panel-grid');
+      var panelTitleEl = document.getElementById('panel-title');
+      var panelIdle = null;
+      var panelBack = null;  // parent panel (e.g. WhatsApp chat -> contacts); null = back to launcher
+
+      function hidePanel() {
+        window.clearTimeout(panelIdle);
+        panelEl.classList.remove('is-open');
+        stopSong();
+        stopChat();
+        mainEl.style.display = '';
+      }
+
+      // Song search. Safari blocks the microphone on http pages, so the mic button opens the keyboard,
+      // whose own dictation key types what you say.
+      var songForm = document.getElementById('song-form');
+      var songQ = document.getElementById('song-q');
+      songQ.addEventListener('input', function () { touchPanel(); });
+      songQ.addEventListener('blur', function () { window.scrollTo(0, 0); });
+      document.getElementById('song-mic').addEventListener('click', function () {
+        songQ.value = '';
+        songQ.focus();  // must run inside the tap, or iOS keeps the keyboard closed
+        touchPanel();
+        showToast('Tap the mic key on the keyboard and speak');
+      });
+      songForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var text = songQ.value.trim();
+        if (!text) return;
+        songQ.blur();
+        touchPanel();
+        showToast('Searching…');
+        api('search', { q: text }).then(function (r) {
+          if (r.ok) showPanel(r.data.next, panelTitleEl.textContent, panelEl.style.getPropertyValue('--c'));
+          else showToast('Search failed');
+        }).catch(function () { showToast('Mac unreachable'); });
+      });
+
+      function touchPanel() {  // back to the launcher after 30 s of no taps; stays while a song is playing
+        window.clearTimeout(panelIdle);
+        panelIdle = window.setTimeout(function () { if (((song && song.on) || (chatTimer && chatQ.value)) && state.macOnline) touchPanel(); else hidePanel(); }, 30000);
+      }
+
+      // WhatsApp message box: the iPhone keyboard brings its own word suggestions and dictation.
+      var chatForm = document.getElementById('chat-form');
+      var chatQ = document.getElementById('chat-q');
+      var chatBtn = document.getElementById('chat-send');
+      var chatName = '', chatTimer = null, sending = false;
+      function askChat() {
+        fetch('api/chat', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+          if (!chatTimer || sending) return;
+          chatName = d.name || '';
+          panelTitleEl.textContent = chatName || 'No chat open';
+          chatBtn.disabled = !chatName;
+        }).catch(function () {});
+      }
+      function startChat() {
+        window.clearInterval(chatTimer);
+        chatName = '';
+        chatBtn.disabled = true;
+        chatForm.classList.add('is-on');
+        chatTimer = window.setInterval(askChat, 3000);
+        askChat();
+      }
+      function stopChat() {
+        window.clearInterval(chatTimer);
+        chatTimer = null;
+        chatForm.classList.remove('is-on');
+      }
+      chatQ.addEventListener('input', function () { touchPanel(); });
+      chatQ.addEventListener('blur', function () { window.scrollTo(0, 0); });
+      chatForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var text = chatQ.value.trim();
+        if (!text || !chatName || sending) return;
+        sending = chatBtn.disabled = true;  // one tap, one message
+        touchPanel();
+        api('send', { to: chatName, text: text }).then(function (r) {
+          if (r.ok) { chatQ.value = ''; showToast('Sent to ' + chatName); }
+          else showToast(r.data.hint || 'Not sent');
+        }).catch(function () { showToast('Mac unreachable: check WhatsApp before sending again'); })
+          .then(function () { sending = false; chatBtn.disabled = !chatName; });
+      });
+
+      // Song bar on the YT Music panel: asks the Mac every 3 s, counts on by itself in between.
+      var nowEl = document.getElementById('now');
+      var nowBar = document.getElementById('now-bar');
+      var song = null, nowTimer = null, dragging = false, seekAt = 0;
+      function mmss(s) { return Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2); }
+      function songPos() { return song ? Math.min(song.len, song.at + (song.on ? (Date.now() - song.got) / 1000 : 0)) : 0; }
+      function drawSong() {
+        if (!song || dragging) return;
+        nowBar.max = song.len;
+        nowBar.value = songPos();
+        document.getElementById('now-at').textContent = mmss(songPos());
+        document.getElementById('now-len').textContent = mmss(song.len);
+      }
+      function askSong() {
+        if (!panelEl.classList.contains('is-open') || !nowEl.classList.contains('is-on')) { stopSong(); return; }
+        var asked = Date.now();
+        fetch('api/now', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+          if (asked < seekAt || !nowEl.classList.contains('is-on')) return;  // answer from before the last skip
+          song = d.id ? d : null;
+          if (song) song.got = Date.now();
+          nowEl.classList.toggle('is-hint', !song);
+          document.getElementById('now-title').textContent = song ? song.title + ' \u00B7 ' + song.by : d.hint || 'No song loaded. Search for one above.';
+          drawSong();
+        }).catch(function () {});
+      }
+      function startSong() {
+        window.clearInterval(nowTimer);
+        nowEl.classList.add('is-on');
+        askSong();
+        var n = 0;
+        nowTimer = window.setInterval(function () { drawSong(); if (++n % 3 === 0) askSong(); }, 1000);
+      }
+      function stopSong() {
+        window.clearInterval(nowTimer);
+        nowEl.classList.remove('is-on');
+        song = null;
+        dragging = false;
+      }
+      function seek(to) {
+        if (!song) return;
+        touchPanel();
+        song.at = Math.max(0, Math.min(song.len - 1, Math.round(to)));
+        song.got = seekAt = Date.now();
+        drawSong();
+        api('seek', { id: song.id, to: song.at }).then(function (r) { seekAt = Date.now(); if (!r.ok || !r.data.ok) showToast('Could not skip'); })
+          .catch(function () { showToast('Mac unreachable'); });
+      }
+      nowBar.addEventListener('input', function () { dragging = true; document.getElementById('now-at').textContent = mmss(+nowBar.value); });
+      nowBar.addEventListener('change', function () { dragging = false; seek(+nowBar.value); });
+      document.getElementById('now-back').addEventListener('click', function () { seek(songPos() - 10); });
+      document.getElementById('now-fwd').addEventListener('click', function () { seek(songPos() + 10); });
+
+      // Icon set: 24x24 two-tone shapes in one colour (currentColor); q() is the soft 40% layer, l() a stroke.
+      function q(x) { return '<g opacity=".4">' + x + '</g>'; }
+      function p(d) { return '<path d="' + d + '"/>'; }
+      function l(d, w) { return '<path d="' + d + '" fill="none" stroke="currentColor" stroke-width="' + (w || 2.2) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
+      function r(x, y, w, h, c) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + c + '"/>'; }
+      function o(x, y, c) { return '<circle cx="' + x + '" cy="' + y + '" r="' + c + '"/>'; }
+      var disc = q(o(12, 12, 10)), card = q(r(2, 4, 20, 16, 4));
+      var CI = {
+        plus: disc + l('M12 7.5V16.5M7.5 12H16.5', 2.6),
+        private: q(p('M6.2 10L7.6 4.6Q8 3 9.6 3.4L12 4L14.4 3.4Q16 3 16.4 4.6L17.8 10Z')) + l('M2.5 11H21.5') + o(7, 16.8, 3.6) + o(17, 16.8, 3.6) + l('M10.6 16.2Q12 15.2 13.4 16.2', 1.8),
+        star: q(o(12, 12, 10)) + p('M12 5L14.1 9.4L18.9 10L15.4 13.3L16.3 18L12 15.7L7.7 18L8.6 13.3L5.1 10L9.9 9.4Z'),
+        tabs: q(r(7, 2.5, 14.5, 13, 3.5)) + r(2.5, 8, 14.5, 13.5, 3.5),
+        search: q(o(10.5, 10.5, 7)) + '<circle cx="10.5" cy="10.5" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/>' + l('M16 16L21 21', 3),
+        inbox: q(p('M6.5 3.5H17.5L21.5 13H2.5Z')) + p('M2 13H8Q8.8 16 12 16Q15.2 16 16 13H22V17.5Q22 21 18.5 21H5.5Q2 21 2 17.5Z'),
+        draft: q(r(3, 4, 16, 17, 4)) + p('M18.2 2.6Q19.4 1.4 20.8 2.8Q22.2 4.2 21 5.4L12.4 14L8.6 15L9.6 11.2Z'),
+        sent: q(p('M21.5 2.5L2.5 9.8L9.6 14.4Z')) + p('M21.5 2.5L14.2 21.5L9.6 14.4Z'),
+        junk: disc + l('M6.6 17.4L17.4 6.6', 2.6),
+        trash: q(p('M5 8H19L18 19Q17.8 22 15 22H9Q6.2 22 6 19Z')) + l('M4 6H20M9 5.5Q9 2.8 12 2.8Q15 2.8 15 5.5'),
+        home: q(p('M4.5 11H19.5V18.5Q19.5 21.5 16.5 21.5H7.5Q4.5 21.5 4.5 18.5Z')) + l('M2.5 11.5L12 3.5L21.5 11.5', 2.6) + r(9.8, 14.5, 4.4, 7, 1.2),
+        desktop: q(r(2, 3, 20, 14, 3.5)) + l('M8 21H16M12 17V21') + r(5, 13, 14, 1.8, .9),
+        doc: q(p('M8 2H13.5L20 8.5V18Q20 22 16 22H8Q4 22 4 18V6Q4 2 8 2Z')) + p('M13.5 2L20 8.5H15.5Q13.5 8.5 13.5 6.5Z') + l('M8 13.5H16M8 17.5H13', 1.9),
+        download: disc + l('M12 6.5V16M8 12.4L12 16.4L16 12.4', 2.4),
+        apps: r(3, 3, 8, 8, 2.5) + q(r(13, 3, 8, 8, 2.5) + r(3, 13, 8, 8, 2.5)) + r(13, 13, 8, 8, 2.5),
+        folder: q(p('M2 7Q2 4 5 4H8.6L11 6.5H19Q22 6.5 22 9.5V12H2Z')) + r(2, 9.5, 20, 11, 3),
+        clock: disc + l('M12 6.8V12L15.6 14.2', 2.4),
+        prev: q(p('M20.5 5V19L11 12Z')) + p('M13 5V19L3.5 12Z'),
+        next: q(p('M3.5 5V19L13 12Z')) + p('M11 5V19L20.5 12Z'),
+        play: disc + p('M9.5 7.4V16.6L17 12Z'),
+        compass: disc + p('M17 7L13.8 13.8L7 17L10.2 10.2Z'),
+        books: q(r(3, 4, 5, 17, 1.6)) + r(9.5, 4, 5, 17, 1.6) + q('<rect x="16" y="4" width="4.6" height="17" rx="1.6" transform="rotate(-10 18 12)"/>'),
+        mic: r(8.5, 2, 7, 12.5, 3.5) + q(l('M5 11.5Q5 18 12 18Q19 18 19 11.5')) + l('M12 18.5V21.5M8.5 21.5H15.5'),
+        gem: q(p('M6 3.5H18L22 9.5L12 21.5L2 9.5Z')) + p('M8 9.5H16L12 21.5Z'),
+        stop: disc + r(8, 8, 8, 8, 2),
+        broom: l('M20 3L12.5 11', 2.4) + q(p('M9 9L15 15Q13 21 9 21.5H2.5Q6 16 9 9Z')) + l('M9 9.5L14.5 15', 2.6),
+        robot: q(r(3, 7, 18, 14, 4.5)) + l('M12 7V3.5') + o(12, 3, 1.5) + r(7.3, 11, 2.6, 5, 1.3) + r(14.1, 11, 2.6, 5, 1.3),
+        people: q(o(16.5, 8.5, 3.5) + p('M13 20Q13 13.5 17 13.5Q22 13.5 22 20Z')) + o(8.5, 7.5, 4) + p('M1.5 20.5Q1.5 13 8.5 13Q15.5 13 15.5 20.5Z'),
+        wifi: q(l('M2.5 9.5Q12 1.5 21.5 9.5', 2.6)) + l('M6.3 13.8Q12 9.2 17.7 13.8', 2.6) + o(12, 18.5, 2.2),
+        bluetooth: disc + l('M8.3 8.7L15.4 15L12 18V6L15.4 9L8.3 15.3', 1.9),
+        sound: p('M2.5 9Q2.5 8 3.5 8H7L12.5 3.6V20.4L7 16H3.5Q2.5 16 2.5 15Z') + l('M15.8 9Q17.4 12 15.8 15') + q(l('M18.8 6Q22.4 12 18.8 18')),
+        door: q(r(4.5, 2, 15, 20, 3)) + l('M2.5 12H13M9.5 8.5L13 12L9.5 15.5', 2.4),
+        lock: q(l('M7.5 10V7.5Q7.5 3 12 3Q16.5 3 16.5 7.5V10', 2.6)) + p('M7 9.5H17Q20 9.5 20 12.5V18.5Q20 21.5 17 21.5H7Q4 21.5 4 18.5V12.5Q4 9.5 7 9.5Z'),
+        disk: q(p('M5.5 4H18.5L22 13H2Z')) + r(2, 12, 20, 8.5, 3),
+        cap: p('M12 4L1.5 9.5L12 15L22.5 9.5Z') + q(p('M5.5 13V17.2Q12 22 18.5 17.2V13L12 16.6Z')) + l('M21.5 10V16', 1.8),
+        plane: p('M10.2 3.6Q12 .6 13.8 3.6V9L22 14V16.4L13.8 14V18.6L16.4 20.6V22L12 20.8L7.6 22V20.6L10.2 18.6V14L2 16.4V14L10.2 9Z'),
+        school: q(p('M3 11H21V21H3Z')) + p('M12 3L22 9.5V11H2V9.5Z') + r(5, 12.5, 2.4, 7, .8) + r(10.8, 12.5, 2.4, 7, .8) + r(16.6, 12.5, 2.4, 7, .8) + r(2, 19.8, 20, 2.2, 1),
+        gear: '<circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="butt" stroke-dasharray="3.377 3.377"/>' + q(o(12, 12, 8)) + '<circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="2.4"/>',
+        brain: q(r(5, 5, 14, 14, 3.5)) + r(8.8, 8.8, 6.4, 6.4, 1.6) + l('M9 2V5M15 2V5M9 19V22M15 19V22M2 9H5M2 15H5M19 9H22M19 15H22', 1.9),
+        battery: q(r(1.5, 6, 18.5, 12, 3.5)) + r(21, 9.8, 1.8, 4.4, .9) + p('M12 7L6.8 12.8H10.2L9.4 17L14.7 11.2H11.3Z'),
+        globe: disc + '<ellipse cx="12" cy="12" rx="4.4" ry="9.4" fill="none" stroke="currentColor" stroke-width="1.8"/>' + l('M2.8 12H21.2', 1.8),
+        book: q(p('M12 6Q7 3 2 4.5V18.5Q7 17 12 20Z')) + p('M12 6Q17 3 22 4.5V18.5Q17 17 12 20Z'),
+        window: card + p('M6 4H18Q22 4 22 8V9.5H2V8Q2 4 6 4Z'),
+        link: q(l('M13.5 6.5L15 5Q17.5 2.8 19.8 5Q22 7.4 19.8 9.8L16.3 13.2Q14 15.2 11.8 13.2', 2.6)) + l('M10.5 17.5L9 19Q6.5 21.2 4.2 19Q2 16.6 4.2 14.2L7.7 10.8Q10 8.8 12.2 10.8', 2.6),
+        rocket: p('M12 1.5Q18.5 6.5 17 16H7Q5.5 6.5 12 1.5Z') + q(p('M6.4 10.5L2.5 16V20L7 17.5Z') + p('M17.6 10.5L21.5 16V20L17 17.5Z') + p('M9.5 17.5H14.5L12 22.5Z')),
+        terminal: card + l('M6.5 9L10 12L6.5 15M12.5 15.5H17', 2.4),
+        sparkle: l('M12 3V21M4.2 7.5L19.8 16.5M4.2 16.5L19.8 7.5', 2.8) + q(o(12, 12, 10)),
+        twin: p('M10 3Q11.2 11.8 20 13Q11.2 14.2 10 23Q8.8 14.2 0 13Q8.8 11.8 10 3Z') + q(p('M19 1Q19.6 4.9 23.5 5.5Q19.6 6.1 19 10Q18.4 6.1 14.5 5.5Q18.4 4.9 19 1Z')),
+        bubble: q(p('M7 3H17Q22 3 22 8V13Q22 18 17 18H11L5 22V17.6Q2 16.6 2 13V8Q2 3 7 3Z')) + o(7.5, 10.5, 1.5) + o(12, 10.5, 1.5) + o(16.5, 10.5, 1.5),
+        music: q(p('M8 5.5L20 3V7.5L8 10Z')) + l('M9 17.5V6L19 4V15.5', 2.2) + o(6.4, 17.8, 3.2) + o(16.4, 15.8, 3.2),
+        finder: q(r(2, 2, 20, 20, 5)) + p('M7 2H12.8Q10.6 7 10.8 13H13.2Q13 18 14 22H7Q2 22 2 17V7Q2 2 7 2Z'),
+        pulse: card + l('M5 12.5H8L10.4 8L13.6 16L15.8 12.5H19', 2.2),
+        mailW: q(r(2, 4, 20, 16, 4)) + p('M2.2 7Q2.9 4 6 4H18Q21.1 4 21.8 7L12 13.8Z'),
+        mailB: q(r(7, 3, 15, 18, 3)) + r(2, 7, 11, 11, 3) + l('M16 8.5H19M16 12H19M16 15.5H19', 1.9),
+        mailR: q(r(2, 4, 20, 16, 4)) + l('M4.2 18V7.5L12 13.5L19.8 7.5V18', 2.8)
+      };
+      function paint(svg, key) {
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'currentColor');
+        svg.setAttribute('stroke', 'none');
+        svg.innerHTML = CI[key] || CI.link;
+      }
+      // Each app: its icon and its one colour (r,g,b), used by the tile and by everything in its panel.
+      var APP = { Antigravity: ['rocket', '129,140,255'], Terminal: ['terminal', '250,204,90'], Claude: ['sparkle', '240,140,104'],
+        Chrome: ['globe', '96,165,250'], Safari: ['compass', '45,205,220'],
+        Mail: ['mailW', '84,176,255'], Outlook: ['mailB', '118,146,255'], Gmail: ['mailR', '255,118,104'],
+        WhatsApp: ['bubble', '62,214,126'], 'YouTube Music': ['music', '255,90,118', 'YT Music'], Gemini: ['twin', '178,144,255'],
+        Finder: ['finder', '92,190,255'], 'Activity Monitor': ['pulse', '64,220,172', 'Activity'], 'System Settings': ['gear', '172,184,204', 'Settings'] };
+      paint(document.querySelector('#song-mic svg'), 'mic');
+      // Launcher tiles and right-hand buttons, as listed in config.json
+      function el(tag, cls, text) { var e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; }
+      DECK.groups.forEach(function (g) {
+        var sec = el('section', 'group'), head = el('div', 'group-header'), row = el('div', 'tile-row');
+        sec.setAttribute('aria-label', g.name + ' apps');
+        head.appendChild(el('span', 'group-label', g.name));
+        row.style.setProperty('--n', Math.max(3, g.tiles.length));
+        if (g.tiles.length > 3) row.className += ' is-tight';
+        g.tiles.forEach(function (t) {
+          var d = APP[t.app] || ['link', '148,163,184'], b = el('button', 'tile');
+          b.type = 'button';
+          b.setAttribute('data-app', t.app);
+          b.innerHTML = '<svg class="tile-icon" aria-hidden="true"></svg>';
+          paint(b.firstChild, t.icon || d[0]);
+          b.style.setProperty('--c', t.color || d[1]);
+          b.appendChild(el('span', 'tile-label', t.label || d[2] || t.app));
+          row.appendChild(b);
+        });
+        sec.appendChild(head); sec.appendChild(row); mainEl.appendChild(sec);
+      });
+      var railEl = document.querySelector('.footer');
+      railEl.style.setProperty('--n', DECK.rail.length);
+      var acts = {};
+      Array.prototype.slice.call(railEl.children).forEach(function (b) { acts[b.getAttribute('data-act')] = railEl.removeChild(b); });
+      DECK.rail.forEach(function (a) { railEl.appendChild(acts[a]); });
+      if (DECK.problem) window.setTimeout(function () { showToast(DECK.problem); }, 600);
+
+      // Panel button icon, chosen from the label.
+      var ICONS = [[/private/i, 'private'], [/new (chat|tab|email)|compose/i, 'plus'], [/new window|^window/i, 'window'],
+        [/open tabs/i, 'tabs'], [/bookmark|starred/i, 'star'], [/search|find/i, 'search'], [/inbox/i, 'inbox'], [/draft/i, 'draft'],
+        [/sent/i, 'sent'], [/junk/i, 'junk'], [/trash|deleted/i, 'trash'], [/^home/i, 'home'], [/desktop|display/i, 'desktop'],
+        [/document/i, 'doc'], [/download/i, 'download'], [/application/i, 'apps'], [/project/i, 'folder'], [/recent|history/i, 'clock'],
+        [/previous/i, 'prev'], [/next/i, 'next'], [/play/i, 'play'], [/explore/i, 'compass'], [/library/i, 'books'], [/podcast/i, 'mic'],
+        [/gems/i, 'gem'], [/stop/i, 'stop'], [/clear/i, 'broom'], [/claude code/i, 'robot'], [/wi-?fi/i, 'wifi'],
+        [/bluetooth/i, 'bluetooth'], [/sound/i, 'sound'], [/^general/i, 'gear'], [/^vpn/i, 'lock'], [/^focus/i, 'private'], [/login/i, 'door'], [/device control|automation/i, 'lock'], [/full disk/i, 'disk'],
+        [/cpu/i, 'gear'], [/memory/i, 'brain'], [/energy/i, 'battery'],
+        [/disk/i, 'disk'], [/network/i, 'globe'], [/reading/i, 'book']];
+      function iconFor(label, id) {
+        if (/^fd\d/.test(id)) return 'folder';
+        if (/^lc[0-9a-f]{8}$/.test(id)) return 'bubble';
+        if (/^lg[0-9a-f]{8}$|^labels$/.test(id)) return 'folder';
+        if (/^v[\w-]{11}$/.test(id)) return 'music';  // a song from the search
+        if (/^(w[0-9a-f]{8}|c\d+)$/.test(id)) return 'people';  // a WhatsApp chat, whatever its name says
+        for (var k = 0; k < ICONS.length; k++) if (ICONS[k][0].test(label)) return ICONS[k][1];
+        return /^(pl|lk)\d/.test(id) || /^r\d/.test(id) ? 'link' : '';
+      }
+
+      function showPanel(app, title, accent) {
+        if (DEMO || !state.macOnline) return;
+        fetch('api/panel?app=' + encodeURIComponent(app), { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            if (!d) return;
+            panelBack = d.back || null;
+            songForm.classList.toggle('is-on', !!d.search);
+            if (d.compose) startChat(); else stopChat();
+            panelTitleEl.textContent = title;
+            panelEl.style.setProperty('--c', accent);
+            panelGridEl.innerHTML = '';
+            d.items.forEach(function (it) {
+              var b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'panel-btn' + (it.label.length <= 4 && !/[A-Za-z0-9]/.test(it.label) ? ' panel-emoji' : '');
+              var ic = !d.compose && b.className.indexOf('panel-emoji') < 0 ? it.icon || iconFor(it.label, it.id) : '';
+              if (ic) {
+                b.className += ' has-icon';
+                var i1 = document.createElement('span'); i1.className = 'pi';
+                i1.innerHTML = '<svg width="30" height="30"></svg>'; paint(i1.firstChild, ic);  // static markup only; label text stays textContent
+                var i2 = document.createElement('span'); i2.textContent = it.label;
+                b.appendChild(i1); b.appendChild(i2);
+              } else {
+                b.textContent = it.label;  // textContent: bookmark names are never parsed as HTML
+              }
+              b.addEventListener('click', function () {
+                flashPressed(b);
+                touchPanel();
+                if (d.compose) { chatQ.value += it.label; return; }  // emoji go into the message box
+                if (/\u203A$/.test(it.label)) showToast('Loading\u2026');
+                api('do', { app: app, id: it.id }).then(function (r) {
+                  if (!r.ok) showToast(r.data.hint || 'Action failed on the Mac');
+                  else if (r.data.next || d.next) showPanel(r.data.next || d.next, title, accent);
+                }).catch(function () { showToast('Mac unreachable'); });
+              });
+              panelGridEl.appendChild(b);
+            });
+            panelGridEl.scrollTop = 0;
+            mainEl.style.display = 'none';
+            panelEl.classList.add('is-open');
+            touchPanel();
+            if (app === 'YouTube Music') startSong(); else stopSong();
+          })
+          .catch(function () {});
+      }
+
+      document.getElementById('panel-back').addEventListener('click', function () {
+        if (panelBack) showPanel(panelBack, panelTitleEl.textContent, panelEl.style.getPropertyValue('--c'));
+        else hidePanel();
+      });
+
+      // Lock needs a second tap within 3 s, so a stray touch can't lock the Mac.
+      var armed = null;
+      var armTimer = null;
+      function quick(btn) {
+        var act = btn.getAttribute('data-act');
+        var label = btn.getAttribute('data-action') || 'Action';
+        if (act === 'lock') {
+          if (armed !== act) {
+            armed = act;
+            window.clearTimeout(armTimer);
+            armTimer = window.setTimeout(function () { armed = null; }, 3000);
+            showToast('Tap again to ' + act);
+            return;
+          }
+          armed = null;
+        }
+        if (DEMO) { showToast(label); return; }
+        if (!state.macOnline) { showToast('Mac unreachable'); return; }
+        showToast(label);
+        api('action', { name: act }).then(function (r) {
+          if (!r.ok) showToast(r.data.hint || 'Action failed on the Mac');
+        }).catch(function () { showToast('Mac unreachable'); });
+      }
+
+      // A sleeping Mac doesn't refuse, it just never answers: give up after 5 s. Two misses in a row mean offline.
+      var misses = 0, lastOk = Date.now();
+      function poll() {
+        var ctl = new AbortController();
+        var t = window.setTimeout(function () { ctl.abort(); }, 5000);
+        fetch('api/state', { cache: 'no-store', signal: ctl.signal }).then(function (r) { return r.json(); }).then(function (s) {
+          window.clearTimeout(t);
+          misses = 0;
+          lastOk = Date.now();
+          // Home Screen apps keep running old code in the background; reload when the Mac has a newer page.
+          if (s.ver) {
+            if (!loadedVer) {
+              loadedVer = s.ver;
+            } else if (s.ver !== loadedVer && !panelEl.classList.contains('is-open')) {
+              window.location.reload();
+              return;
+            }
+          }
+          state.macOnline = true;
+          state.battery = s.battery;
+          state.charging = !!s.charging;
+          state.lastAge = s.age;
+          state.batteryStale = s.age !== null && s.age > STALE_S;
+          renderState();
+        }).catch(function () {
+          window.clearTimeout(t);
+          if (++misses < 2) return;
+          state.macOnline = false;
+          var min = Math.floor((Date.now() - lastOk) / 60000);
+          document.getElementById('offline-for').textContent = min ? 'Last seen ' + (min < 60 ? min + ' min' : Math.floor(min / 60) + ' h') + ' ago' : 'Trying to reconnect\u2026';
+          renderState();
+        });
+      }
+
+      // Bind launcher tiles
+      var tiles = document.querySelectorAll('.tile');
+      for (var i = 0; i < tiles.length; i++) {
+        (function (tile) {
+          tile.addEventListener('touchstart', function () {
+            tile.classList.add('is-pressed');
+          }, { passive: true });
+          tile.addEventListener('touchend', function () {
+            window.setTimeout(function () {
+              tile.classList.remove('is-pressed');
+            }, 140);
+          }, { passive: true });
+          tile.addEventListener('click', function () {
+            testMenuEl.classList.remove('is-open');
+            flashPressed(tile);
+            var appName = tile.getAttribute('data-app') || 'App';
+            openApp(appName);
+            showPanel(appName, tile.querySelector('.tile-label').textContent,
+                      tile.style.getPropertyValue('--c'));
+          });
+        })(tiles[i]);
+      }
+
+      // Bind footer quick actions
+      var quickBtns = document.querySelectorAll('.quick-btn');
+      for (var j = 0; j < quickBtns.length; j++) {
+        (function (btn) {
+          btn.addEventListener('touchstart', function () {
+            btn.classList.add('is-pressed');
+          }, { passive: true });
+          btn.addEventListener('touchend', function () {
+            window.setTimeout(function () {
+              btn.classList.remove('is-pressed');
+            }, 140);
+          }, { passive: true });
+          btn.addEventListener('click', function () {
+            testMenuEl.classList.remove('is-open');
+            flashPressed(btn);
+            quick(btn);
+          });
+        })(quickBtns[j]);
+      }
+
+      // Header pills
+      macPillEl.addEventListener('click', function () {
+        testMenuEl.classList.remove('is-open');
+        if (state.macOnline) {
+          showToast('Mac connected (LAN)');
+        } else {
+          showToast('Mac unreachable \u2014 retrying...');
+        }
+      });
+
+      batteryPillEl.addEventListener('click', function (evt) {
+        evt.stopPropagation();
+        if (DEMO) {
+          testMenuEl.classList.toggle('is-open');
+        } else if (state.lastAge === null || state.lastAge === undefined) {
+          showToast('No reading yet \u2014 plug the iPhone into the Mac');
+        } else {
+          showToast('Battery reported ' + Math.max(1, Math.round(state.lastAge / 60)) + ' min ago');
+        }
+      });
+
+      var presetBtns = testMenuEl.querySelectorAll('.test-menu-btn');
+      for (var k = 0; k < presetBtns.length; k++) {
+        (function (btn) {
+          btn.addEventListener('click', function (evt) {
+            evt.stopPropagation();
+            applyPreset(btn.getAttribute('data-preset'));
+          });
+        })(presetBtns[k]);
+      }
+
+      document.addEventListener('click', function () {
+        testMenuEl.classList.remove('is-open');
+      });
+
+      // Alert tap-to-snooze
+      alertEl.addEventListener('click', function () {
+        snoozeAlert();
+      });
+
+      // Initialize from query params
+      var q = parseQuery();
+      if (typeof q.battery === 'string' && q.battery !== '') {
+        var parsedBatt = parseInt(q.battery, 10);
+        if (!isNaN(parsedBatt)) {
+          state.battery = Math.max(0, Math.min(100, parsedBatt));
+        }
+      }
+      if (q.charging === '1' || q.charging === 'true') {
+        state.charging = true;
+      }
+      if (q.offline === '1' || q.offline === 'true') {
+        state.macOnline = false;
+      }
+      if (q.stale === '1' || q.stale === 'true') {
+        state.batteryStale = true;
+      }
+
+      // iOS home-screen apps can report a stale 100% height after rotating, so size the deck from the real window.
+      function fit() {
+        if (window.innerWidth < 700) {
+          deckEl.style.width = window.innerWidth + 'px';
+          deckEl.style.height = window.innerHeight + 'px';
+        } else {
+          deckEl.style.width = '';
+          deckEl.style.height = '';
+        }
+      }
+      fit();
+      window.addEventListener('resize', fit);
+      window.addEventListener('orientationchange', function () { window.setTimeout(fit, 250); });
+
+      updateClock();
+      window.setInterval(updateClock, 1000);
+      renderState();
+      if (!DEMO) {
+        poll();
+        window.setInterval(poll, 4000);
+      }
+    })();
+  </script>
+</body>
+</html>

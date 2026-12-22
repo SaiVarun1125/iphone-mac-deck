@@ -1,0 +1,17 @@
+# The deck's password and your own data: never commit these
+.token
+contacts.json
+links.json
+config.json
+config.backup.json
+
+# Built on each Mac (macOS ties the permission to the local build)
+macdeck
+iphonebatt
+
+.claude/
+__pycache__/
+.DS_Store
+
+# Early design drafts, kept only on this Mac
+demo/
