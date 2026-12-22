@@ -1,6 +1,6 @@
 # Mac Deck: turn an old iPhone into an always-on control panel for your Mac
 
-The iPhone sits sideways on a stand and shows your app tiles. Tap one and the app opens on the Mac,
+The iPhone sits on a stand, sideways or upright, and shows your app tiles. Tap one and the app opens on the Mac,
 then the deck switches to that app's own buttons (a Touch Bar-style second layer). It also shows a
 full-screen red **PLUG IN** alert when the iPhone battery runs low. You choose the tiles in `config.json`.
 
@@ -8,7 +8,10 @@ full-screen red **PLUG IN** alert when the iPhone battery runs low. You choose t
 
 > **Use it only on Wi-Fi you trust.** The deck controls your Mac over plain HTTP, protected by a secret in its address. See [Security](#9-security).
 
-Built and tested on an iPhone 7 (iOS 15) with a MacBook Air on macOS 27. Other models should work but are untested.
+Built and tested on an iPhone 7 (iOS 15) with a MacBook Air on macOS 27. The layout fits itself to any screen, from a small iPhone to an iPad,
+sideways or upright, and keeps clear of the notch. Other sizes were checked in a simulated window, not on real devices.
+
+<img src="docs/upright.jpg" width="260" alt="The deck upright: groups of tiles as rows, quick buttons along the bottom">
 
 ```
 iPhone (Safari web app)  --Wi-Fi-->  server.py on the Mac  -->  open apps, press keys, run fixed scripts
@@ -17,13 +20,13 @@ iPhone (Safari web app)  --Wi-Fi-->  server.py on the Mac  -->  open apps, press
 **Built-in tiles:** Antigravity, Terminal, Claude, Chrome, Safari, Mail, Outlook, Gmail, WhatsApp, YouTube Music, Gemini, Finder, Activity Monitor, System Settings.
 Any other app or website can be a tile too (section 6).
 
-Right-hand rail: Desktop, Vol +, Vol -, DND, Lock (Lock needs a second tap within 3 s).
+Quick buttons, on the right (or along the bottom when upright): Desktop, Vol +, Vol -, DND, Lock (Lock needs a second tap within 3 s).
 
 ## Files
 | File | Purpose |
 |---|---|
 | `server.py` | Mac side: serves the page, opens apps, runs every panel button. Standard library only. |
-| `deck.html` | The iPhone page (landscape, 667x375). Add `?demo=1` to its address to try it with fake data. |
+| `deck.html` | The page the phone shows. It scales to any screen. Add `?demo=1` to its address to try it with fake data. |
 | `macdeck` | The only program that needs Accessibility: media keys, a fixed list of shortcuts, typing and sending in WhatsApp, WhatsApp chat names (source: `macdeck.swift`). |
 | `config.json` | Your settings: tiles, right-hand buttons, battery alert level, emoji, folders. Without it, `config.example.json` is used. |
 | `contacts.json` | Your pinned WhatsApp chats (see Customise). |
@@ -36,7 +39,7 @@ Right-hand rail: Desktop, Vol +, Vol -, DND, Lock (Lock needs a second tap withi
 
 ## What you need
 - A Mac on macOS 13 or later, with Apple's command line tools (setup opens their installer if they are missing).
-- An iPhone on the same Wi-Fi. It needs no app: the deck is a web page you add to the Home Screen.
+- An iPhone on the same Wi-Fi. It needs no app: the deck is a web page you add to the Home Screen. An iPad can show the deck too, but automatic battery readings are iPhone only.
 - Google Chrome on the Mac for the web tiles (Gmail, Gemini, YouTube Music and your own links).
 - Best on a stand, plugged into a charger.
 
@@ -83,7 +86,7 @@ Change your mind later with `python3 configure.py`; the phone updates by itself.
 2. **Open it in Safari** (not another browser). The deck appears, still with Safari's bars.
 3. Tap **Share** -> **Add to Home Screen** -> **Add**. If the option isn't there, scroll down the list. On newer iOS, **Share** may be inside Safari's **...** button.
 4. **Open Mac Deck from the new icon.** Now it fills the screen.
-5. Turn **Portrait Orientation Lock** off in Control Center and turn the phone sideways.
+5. Turn the phone the way you like it. For sideways, turn **Portrait Orientation Lock** off in Control Center first.
 6. Settings -> Display & Brightness -> **Auto-Lock** -> **Never**, so the deck stays on.
 7. Optional: Settings -> Accessibility -> **Guided Access**, so a stray swipe can't leave the deck.
 
@@ -166,7 +169,7 @@ Previous, Play/Pause and Next don't need it: they press the Mac's media keys (Ac
 |---|---|
 | ![Song bar, search and playback buttons](docs/music.jpg) | ![Message box, Send button and emoji](docs/whatsapp.jpg) |
 
-Tap a tile: the app opens and the deck shows these buttons (4 per row, scrolls if there are more). **Back** returns
+Tap a tile: the app opens and the deck shows these buttons (4 per row, or 3 when upright; scrolls if there are more). **Back** returns
 to the launcher, and it returns by itself after 30 seconds without a tap (not while a song is playing or a message is half typed).
 
 | Tile | Buttons | Needs |

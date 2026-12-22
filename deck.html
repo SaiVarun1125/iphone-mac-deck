@@ -55,6 +55,8 @@
     }
 
     .stage {
+      position: relative;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);  /* notch */
       width: 100%;
       height: 100%;
       display: -webkit-flex;
@@ -76,20 +78,6 @@
       flex-direction: column;
       background-color: var(--bg);
       overflow: hidden;
-    }
-
-    /* Desktop preview bezel only when opened on screens larger than iPhone 7 */
-    @media (min-width: 700px) and (min-height: 420px) {
-      .stage {
-        background: radial-gradient(circle at 50% 30%, #1C212C 0%, #090B0E 100%);
-      }
-      .deck {
-        width: 667px;
-        height: 375px;
-        border-radius: 28px;
-        border: 1px solid #2A303E;
-        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), 0 0 0 8px #11141B;
-      }
     }
 
     /* Header Strip */
@@ -676,7 +664,7 @@
     .offline span { font-size: 16px; line-height: 1.4; color: #AEB8CC; }
     .offline i { margin-top: 12px; font-size: 14px; font-style: normal; color: #AEB8CC; }
 
-    /* ---- Landscape layout (667x375): header on top, 4 group columns, quick actions as a right rail ---- */
+    /* ---- Sideways: header on top, groups as columns, quick actions as a right rail. fit() scales it to the screen ---- */
     .deck {
       display: -webkit-box;
       display: grid;
@@ -718,6 +706,23 @@
     .alert-cta { margin-top: 8px; padding: 8px 26px; font-size: 26px; }
     .alert-sub { margin-top: 6px; font-size: 14px; }
     .alert-snooze { padding: 12px 20px; }
+
+    /* ---- Upright: groups as rows, quick actions along the bottom ---- */
+    .is-tall { grid-template-columns: 1fr; grid-template-rows: 36px 1fr 66px; }
+    .is-tall .header { grid-column: 1; }
+    .is-tall .main { -webkit-flex-direction: column; flex-direction: column; }
+    .is-tall .group { margin: 0 0 8px; }
+    .is-tall .group:last-child { margin-bottom: 0; }
+    .is-tall .tile-row { grid-template-columns: repeat(var(--n, 3), 1fr); grid-template-rows: 1fr; grid-column-gap: 8px; }
+    .is-tall .tile { padding: 3px 6px; }
+    .is-tall .tile .tile-icon { width: 34px; height: 34px; margin-bottom: 4px; }
+    .is-tall .footer { grid-column: 1; grid-row: 3; border-left: 0; border-top: 1px solid #1E232E;
+      grid-template-columns: repeat(var(--n, 5), 1fr); grid-template-rows: 1fr; grid-column-gap: 6px; }
+    .is-tall .panel-head { height: auto; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin-bottom: 8px; }
+    .is-tall .song-form { -webkit-flex: 1 0 100%; flex: 1 0 100%; margin: 8px 0 0; }
+    .is-tall .panel-grid { grid-template-columns: repeat(3, 1fr); }
+    .is-tall .offline { padding: 0 24px; }
+    .is-tall .toast { bottom: 80px; max-width: 90%; }
   </style>
 </head>
 <body>
@@ -833,17 +838,17 @@
 
       <!-- Toast -->
       <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </div>
 
-      <!-- Full-Screen Low-Battery Alert Overlay -->
-      <div id="battery-alert" class="battery-alert" role="alertdialog" aria-modal="true" aria-hidden="true" aria-label="Low battery warning">
-        <div class="alert-badge">iPhone Battery Low</div>
-        <div class="alert-center">
-          <div id="alert-percent" class="alert-percent">25%</div>
-          <div class="alert-cta">PLUG IN</div>
-          <div class="alert-sub">Connect the charger to keep the deck alive</div>
-        </div>
-        <div class="alert-snooze">Tap anywhere to snooze 10 min</div>
+    <!-- Full-Screen Low-Battery Alert Overlay -->
+    <div id="battery-alert" class="battery-alert" role="alertdialog" aria-modal="true" aria-hidden="true" aria-label="Low battery warning">
+      <div class="alert-badge">iPhone Battery Low</div>
+      <div class="alert-center">
+        <div id="alert-percent" class="alert-percent">25%</div>
+        <div class="alert-cta">PLUG IN</div>
+        <div class="alert-sub">Connect the charger to keep the deck alive</div>
       </div>
+      <div class="alert-snooze">Tap anywhere to snooze 10 min</div>
     </div>
   </div>
 
@@ -1568,18 +1573,24 @@
         state.batteryStale = true;
       }
 
-      // iOS home-screen apps can report a stale 100% height after rotating, so size the deck from the real window.
+      // Drawn for 667x375 (or 375x667 upright), then scaled to fill any screen. Sized from the real window, because
+      // iOS home-screen apps can report a stale 100% height after rotating.
       function fit() {
-        if (window.innerWidth < 700) {
-          deckEl.style.width = window.innerWidth + 'px';
-          deckEl.style.height = window.innerHeight + 'px';
-        } else {
-          deckEl.style.width = '';
-          deckEl.style.height = '';
-        }
+        if (/^INPUT$/.test(document.activeElement.tagName) && document.activeElement.type !== 'range') return;  // the keyboard can shrink the window
+        var stage = deckEl.parentNode, pad = window.getComputedStyle(stage);
+        stage.style.width = window.innerWidth + 'px';
+        stage.style.height = window.innerHeight + 'px';
+        var w = window.innerWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
+        var h = window.innerHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom);
+        var tall = h > w, z = tall ? Math.min(w / 375, h / 667) : Math.min(w / 667, h / 375);
+        deckEl.classList.toggle('is-tall', tall);
+        deckEl.style.zoom = document.getElementById('battery-alert').style.zoom = z;
+        deckEl.style.width = w / z + 'px';
+        deckEl.style.height = h / z + 'px';
       }
       fit();
       window.addEventListener('resize', fit);
+      window.addEventListener('focusout', function () { window.setTimeout(fit, 250); });
       window.addEventListener('orientationchange', function () { window.setTimeout(fit, 250); });
 
       updateClock();
